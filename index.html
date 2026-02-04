@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slovin Statistika & Probabilitas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-[#0b0f1a] text-slate-200 overflow-x-hidden">
+
+    <nav class="fixed left-0 top-0 h-full w-20 bg-[#151b2d] border-r border-slate-800 flex flex-col items-center py-8 z-50">
+        <div class="mb-10 text-blue-500"><i data-lucide="shield-check" size="32"></i></div>
+        <div class="space-y-8 flex-1" id="main-nav">
+            <button class="nav-icon active" data-target="dashboard" title="Panel Utama"><i data-lucide="layout-dashboard"></i></button>
+            <button class="nav-icon" data-target="compare" title="Bandingkan Model"><i data-lucide="layers"></i></button>
+            <button class="nav-icon" data-target="server-model" title="Server Predictor"><i data-lucide="server"></i></button>
+            <button class="nav-icon" data-target="history" title="Riwayat Data"><i data-lucide="database"></i></button>
+            <button class="nav-icon" data-target="settings" title="Pengaturan"><i data-lucide="settings"></i></button>
+        </div>
+        <button class="nav-icon text-red-400" title="Keluar"><i data-lucide="log-out"></i></button>
+    </nav>
+
+    <main class="ml-20 p-8">
+        <header class="flex justify-between items-center mb-10">
+            <div>
+                <h1 id="app-title" class="text-3xl font-black tracking-tight text-white uppercase">Kalkulator Slovin & <span class="text-blue-500 underline decoration-double">Regreasi Linear Sederhana</span></h1>
+                <p class="text-slate-400 font-mono text-sm">NAMA : Sihab Abdul Hakim</p>
+                <p class="text-slate-400 font-mono text-sm">NIM : 202240044</p>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="calculateEverything()" class="btn-primary"><i data-lucide="cpu"></i> Komputasi</button>
+            </div>
+        </header>
+
+        <div id="dashboard" class="tab-content grid grid-cols-12 gap-8">
+            <section class="col-span-4 space-y-6">
+                <div class="glass-card">
+                    <h3 class="card-title"><i data-lucide="terminal"></i> Input Utama</h3>
+                    <div class="p-6 space-y-5">
+                        <div>
+                            <label class="input-label">Populasi (N)</label>
+                            <input type="number" id="pop-size" class="custom-input" placeholder="Misal: 5000">
+                        </div>
+                        <div>
+                            <label class="input-label">Margin Error (e)</label>
+                            <div class="grid grid-cols-4 gap-2 mb-3">
+                                <button onclick="selectE(0.00)" class="e-chip">0%</button>
+                                <button onclick="selectE(0.01)" class="e-chip active">1%</button>
+                                <button onclick="selectE(0.05)" class="e-chip">5%</button>
+                                <button onclick="selectE(0.1)" class="e-chip">10%</button>
+                            </div>
+                            <input type="range" id="e-slider" min="0.01" max="0.20" step="0.01" value="0.05" class="w-full accent-blue-500">
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-card overflow-hidden">
+                    <h3 class="card-title text-emerald-400"><i data-lucide="activity"></i> Log Sistem</h3>
+                    <div id="logs" class="h-40 p-4 font-mono text-[10px] space-y-1 overflow-y-auto bg-black/40"></div>
+                </div>
+            </section>
+
+            <section class="col-span-8 space-y-6">
+                <div class="grid grid-cols-3 gap-6">
+                    <div class="stat-card">
+                        <p class="stat-label">Sampel Slovin (n)</p>
+                        <h2 id="n-val" class="stat-main">0</h2>
+                        <div class="progress-bar"><div id="n-progress" class="fill"></div></div>
+                    </div>
+                    <div class="stat-card">
+                        <p class="stat-label">Confidence Level</p>
+                        <h2 id="power-val" class="stat-main">95%</h2>
+                    </div>
+                    <div class="stat-card">
+                        <p class="stat-label">Proporsi Sampel</p>
+                        <h2 id="ratio-val" class="stat-main">0%</h2>
+                    </div>
+                </div>
+                <div class="glass-card p-6 flex flex-col items-center">
+    <h3 class="text-[10px] font-bold uppercase mb-4 self-start tracking-widest text-slate-500">Visualisasi Distribusi</h3>
+    
+    <div class="chart-wrapper">
+        <canvas id="slovinMasterChart"></canvas>
+    </div>
+    
+</div>
+            </section>
+        </div>
+
+        <div id="compare" class="tab-content hidden space-y-6">
+            <div class="glass-card p-8">
+                <h2 class="text-2xl font-bold mb-6 flex items-center gap-3"><i data-lucide="layers" class="text-blue-500"></i> Perbandingan Multi-Model</h2>
+                <div class="grid grid-cols-3 gap-8">
+                    <div class="p-6 bg-slate-800/50 rounded-3xl border border-slate-700 text-center">
+                        <p class="text-xs text-blue-400 uppercase font-bold mb-4 tracking-widest">Model Slovin</p>
+                        <h3 id="comp-slovin" class="text-5xl font-black text-white mb-2">0</h3>
+                    </div>
+                    <div class="p-6 bg-slate-800/50 rounded-3xl border border-slate-700 text-center">
+                        <p class="text-xs text-emerald-400 uppercase font-bold mb-4 tracking-widest">Krejcie-Morgan</p>
+                        <h3 id="comp-krejcie" class="text-5xl font-black text-white mb-2">0</h3>
+                    </div>
+                    <div class="p-6 bg-slate-800/50 rounded-3xl border border-slate-700 text-center">
+                        <p class="text-xs text-purple-400 uppercase font-bold mb-4 tracking-widest">Isaac & Michael</p>
+                        <h3 id="comp-isaac" class="text-5xl font-black text-white mb-2">0</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="server-model" class="tab-content hidden grid grid-cols-12 gap-8">
+            <div class="col-span-4 space-y-6">
+                <div class="glass-card p-6">
+                    <h3 class="text-xs font-bold text-blue-400 mb-4 uppercase">Regreasi Linear</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-[10px] text-slate-500 block mb-1">JUMLAH USER (X) - Pisahkan Koma</label>
+                            <textarea id="server-users" class="custom-input h-20 text-xs" placeholder="Contoh: 100, 200, 300, 400"></textarea>
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-500 block mb-1">WAKTU RESPON (ms) (Y) - Pisahkan Koma</label>
+                            <textarea id="server-latency" class="custom-input h-20 text-xs" placeholder="Contoh: 50, 85, 120, 160"></textarea>
+                        </div>
+                        <button onclick="trainServerModel()" class="btn-primary w-full justify-center">Bangun Model</button>
+                    </div>
+                </div>
+
+                <div id="prediction-box" class="glass-card p-6 hidden">
+                    <h3 class="text-[10px] font-bold text-blue-400 mb-3 uppercase">Prediksi Respon</h3>
+                    <input type="number" id="input-new-user" class="custom-input mb-3" placeholder="Masukkan Jumlah User">
+                    <button onclick="predictLatency()" class="btn-secondary w-full text-xs">Cek Estimasi Respon</button>
+                    <div id="prediction-result" class="mt-4 text-center font-bold text-white"></div>
+                </div>
+            </div>
+
+            <div class="col-span-8 space-y-6">
+                <div class="stat-card border-l-4 border-blue-500">
+                    <p class="stat-label">Model Terbentuk</p>
+                    <h2 id="server-formula" class="text-xl font-mono text-white mt-1">Y = a + bX</h2>
+                </div>
+                <div class="glass-card p-6 h-[400px]">
+                    <canvas id="serverChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div id="history" class="tab-content hidden space-y-6">
+            <div class="glass-card p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-bold uppercase tracking-widest text-sm text-blue-400">Riwayat Komputasi</h3>
+                    <button onclick="clearHistory()" class="text-xs bg-red-500/10 text-red-400 px-3 py-1 rounded-lg">Bersihkan</button>
+                </div>
+                <table class="w-full text-left">
+                    <thead class="text-[10px] text-slate-500 border-b border-slate-800 uppercase">
+                        <tr>
+                            <th class="py-4">Waktu</th>
+                            <th>Populasi</th>
+                            <th>Error</th>
+                            <th>Hasil (n)</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body" class="text-xs"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="settings" class="tab-content hidden max-w-2xl mx-auto space-y-6">
+            <div class="glass-card p-8">
+                <h3 class="text-xl font-bold mb-8 border-b border-slate-800 pb-4">Pengaturan Sistem</h3>
+                <div class="flex justify-between items-center">
+                    <p class="font-bold">Tema Warna</p>
+                    <div class="flex gap-3">
+                        <button onclick="changeTheme('#3b82f6')" class="w-8 h-8 rounded-full bg-blue-600"></button>
+                        <button onclick="changeTheme('#10b981')" class="w-8 h-8 rounded-full bg-emerald-600"></button>
+                        <button onclick="changeTheme('#a855f7')" class="w-8 h-8 rounded-full bg-purple-600"></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>lucide.createIcons();</script>
+</body>
+</html>
